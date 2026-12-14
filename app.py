@@ -10,10 +10,11 @@ import streamlit as st
 from pif import advisor as adv
 from pif.businesses import BY_KEY, CATALOG
 from pif.data import DATA_DIR, search_area
+from pif.ui import ACCENT, CSS, FOOTER, HERO, LAYOUT, MUTED, NEG, pick_cards, stat_grid
 
-st.set_page_config(page_title="Passive Income Finder", page_icon="💵", layout="wide")
+st.set_page_config(page_title="Passive Income Finder", page_icon="💵", layout="wide", initial_sidebar_state="collapsed")
+st.markdown(CSS, unsafe_allow_html=True)
 
-ACCENT, MUTED, NEG = "#2a6f97", "#9aa5b1", "#c0392b"
 
 
 @st.cache_resource
@@ -51,20 +52,21 @@ def usd(x):
 res, base_rate, rate_src = get_resources()
 rep, rrep = res.report, res.real_report
 
-# ------------------------------------------------------------------ sidebar
-with st.sidebar:
-    st.title("💵 Passive Income Finder")
-    query = st.text_input("Where? (city, county, or state)", value="Austin, TX",
+# ------------------------------------------------------------------ hero + inputs
+st.markdown(HERO, unsafe_allow_html=True)
+with st.container(border=True):
+    i1, i2 = st.columns([3, 2])
+    query = i1.text_input("Where?", value="Austin, TX", placeholder="City, county or state",
                           help="Try 'Asheville, NC', 'Travis County TX', or just 'Ohio'.")
-    capital = st.number_input("Starting capital ($)", min_value=1000, max_value=5_000_000, value=100_000, step=5_000)
-    hours = st.slider("Max hours per week you can spend", 0, 40, 10)
-    risk_tol = st.slider("Risk tolerance", 0.0, 1.0, 0.6, 0.05,
-                         help="0 = only very safe options, 1 = anything")
-    rank_by = st.selectbox("Rank by", ["Conservative ROI (low end of range)", "Expected ROI", "Annual profit"])
-    live, live_src = live_rate()
-    use_live = st.checkbox(f"Use current 30-yr mortgage rate ({pct(live, 2)}, {live_src})", value=True)
-    rate = live if use_live else st.slider("Mortgage rate", 0.03, 0.10, float(round(base_rate, 3)), 0.0025, format="%.4f")
-    st.caption("Estimates only, not financial advice. See the Model & data tab for how reliable they are.")
+    capital = i2.number_input("Starting capital ($)", min_value=1000, max_value=5_000_000, value=100_000, step=5_000)
+    with st.expander("Fine-tune: time, risk, ranking, mortgage rate"):
+        f1, f2, f3, f4 = st.columns(4)
+        hours = f1.slider("Max hours / week", 0, 40, 10)
+        risk_tol = f2.slider("Risk tolerance", 0.0, 1.0, 0.6, 0.05, help="0 = only very safe options, 1 = anything")
+        rank_by = f3.selectbox("Rank by", ["Conservative ROI (low end of range)", "Expected ROI", "Annual profit"])
+        live, live_src = live_rate()
+        use_live = f4.checkbox(f"Live 30-yr rate: {pct(live, 2)}", value=True, help=f"Source: {live_src}")
+        rate = live if use_live else f4.slider("Mortgage rate", 0.03, 0.10, float(round(base_rate, 3)), 0.0025, format="%.4f")
 
 if rate != res.rate_now:
     res.macro_rental = adv.macro_rental_roi(res.areas, rate)
@@ -77,25 +79,23 @@ if area is None:
         st.write("Did you mean:", ", ".join(suggestions))
     st.stop()
 if suggestions and how in ("place", "close", "exact"):
-    alt = st.sidebar.selectbox("Other matches", [area["label"]] + suggestions)
+    alt = st.selectbox("Other matches", [area["label"]] + suggestions)
     if alt != area["label"]:
         area = res.areas[res.areas["label"] == alt].iloc[0]
         how = "exact"
 
-st.header(area["label"])
+st.markdown(f"## {area['label']}")
 msgs = {"place": "Matched your city to its county (data is county-level).",
         "close": "Closest match to what you typed.",
         "state": "No county of that name in the dataset, so this is a *typical county* for the state (approximate)."}
 if how in msgs:
     st.info(msgs[how])
 
-c = st.columns(3) + st.columns(3)
-c[0].metric("Population", f"{float(area['pop']):,.0f}")
-c[1].metric("Median income", usd(float(area["median_income"])))
-c[2].metric("Typical rent", usd(float(area["median_rent"])))
-c[3].metric("Typical home value", usd(float(area["median_home_value"])))
-c[4].metric("Rent ÷ price (yr)", pct(float(area["median_rent"]) * 12 / float(area["median_home_value"])))
-c[5].metric("Pop. growth since 2020", f"{float(area['pop_growth_pct']):+.1f}%")
+st.markdown(stat_grid([
+    ("Population", f"{float(area['pop']):,.0f}"), ("Median income", usd(float(area["median_income"]))),
+    ("Typical rent", usd(float(area["median_rent"]))), ("Typical home value", usd(float(area["median_home_value"]))),
+    ("Rent ÷ price (yr)", pct(float(area["median_rent"]) * 12 / float(area["median_home_value"]))),
+    ("Pop. growth since 2020", f"{float(area['pop_growth_pct']):+.1f}%")]), unsafe_allow_html=True)
 
 recs = adv.recommend(res, area, float(capital), rate, hours, risk_tol)
 sort_col = {"Conservative ROI (low end of range)": "Conservative ROI", "Expected ROI": "ROI",
@@ -110,10 +110,8 @@ with tabs[0]:
     if recs.empty:
         st.warning("Nothing fits those filters. Raise the hours or risk tolerance, or add capital.")
     else:
-        top = recs.iloc[0]
-        st.subheader(f"Best fit: {top['Business']}")
-        st.write(f"Expected **{pct(top['ROI'])}** a year (80% range {pct(top['ROI low'])} to {pct(top['ROI high'])}), "
-                 f"about **{usd(top['Annual profit'])}** a year on {usd(capital)}, needing ~{top['Hours/wk']:.0f} hrs/week.")
+        st.markdown(pick_cards(recs.head(3).to_dict("records"), pct, usd), unsafe_allow_html=True)
+        st.caption(f"Top picks for {usd(capital)}, ranked by {rank_by[0].lower() + rank_by[1:] if not rank_by.startswith(("Conservative", "Expected")) else rank_by}. Ranges are 80% intervals.")
         fig = go.Figure(go.Bar(
             y=recs["Business"][::-1], x=recs["ROI"][::-1] * 100, orientation="h",
             marker_color=[ACCENT if r >= 0 else NEG for r in recs["ROI"][::-1]],
@@ -122,8 +120,8 @@ with tabs[0]:
             hovertemplate="%{y}: %{x:.1f}%<extra></extra>"))
         fig.update_layout(height=60 + 38 * len(recs), margin=dict(l=0, r=10, t=10, b=0),
                           xaxis_title="Expected annual return on your capital (%), with 80% range",
-                          yaxis_title=None, plot_bgcolor="white")
-        fig.update_xaxes(gridcolor="#eceff1", zeroline=True, zerolinecolor="#444")
+                          yaxis_title=None, **LAYOUT)
+        fig.update_xaxes(gridcolor="#e2e8f0", zeroline=True, zerolinecolor="#444")
         st.plotly_chart(fig, width="stretch")
 
         show = recs[["Business", "Type", "ROI", "ROI low", "ROI high", "Annual profit", "Year-1 profit", "5-yr profit",
@@ -175,7 +173,7 @@ with tabs[1]:
                             color=d[::-1]["pts"] >= 0, color_discrete_map={True: ACCENT, False: NEG})
                 f2.update_layout(showlegend=False, height=260, margin=dict(l=0, r=10, t=10, b=0),
                                  xaxis_title="Effect on ROI vs. a typical case (percentage points)", yaxis_title=None,
-                                 plot_bgcolor="white")
+                                 **LAYOUT)
                 st.plotly_chart(f2, width="stretch")
                 st.caption("SHAP values from the trained model: how much each factor pushed this prediction up or down.")
             else:
@@ -186,8 +184,8 @@ with tabs[1]:
             st.subheader("5-year outlook")
             yp = adv.year_profits(float(row["ROI"]), float(capital), biz.ramp_months)
             f3 = go.Figure(go.Bar(x=[f"Year {i + 1}" for i in range(5)], y=yp, marker_color=ACCENT))
-            f3.update_layout(height=260, margin=dict(l=0, r=10, t=10, b=0), yaxis_title="Profit ($)", plot_bgcolor="white")
-            f3.update_yaxes(gridcolor="#eceff1")
+            f3.update_layout(height=260, margin=dict(l=0, r=10, t=10, b=0), yaxis_title="Profit ($)", **LAYOUT)
+            f3.update_yaxes(gridcolor="#e2e8f0")
             st.plotly_chart(f3, width="stretch")
             fips = str(area.get("fips"))
             if biz.key in ("rental", "str") and fips in res.real.index:
@@ -228,7 +226,7 @@ with tabs[2]:
         h = px.histogram(x=mc["roi"] * 100, nbins=60, color_discrete_sequence=[ACCENT])
         h.add_vline(x=0, line_color="#444")
         h.update_layout(height=300, margin=dict(l=0, r=10, t=10, b=0), xaxis_title="Annual return (%)",
-                        yaxis_title="Simulations", plot_bgcolor="white", bargap=0.02)
+                        yaxis_title="Simulations", **LAYOUT, bargap=0.02)
         st.plotly_chart(h, width="stretch")
         st.subheader("Named scenarios")
         sc = adv.scenario_table(res, area, key, float(capital), rate)
@@ -246,7 +244,7 @@ with tabs[2]:
             f4 = go.Figure(go.Scatter(x=grid * 100, y=np.array(line) * 100, mode="lines+markers", line_color=ACCENT))
             f4.add_hline(y=0, line_color="#444")
             f4.update_layout(height=260, margin=dict(l=0, r=10, t=10, b=0), xaxis_title="30-yr mortgage rate (%)",
-                             yaxis_title="Annual ROI (%)", plot_bgcolor="white")
+                             yaxis_title="Annual ROI (%)", **LAYOUT)
             st.plotly_chart(f4, width="stretch")
         st.caption("Method: the trained model sets the centre; random rate, price-growth, vacancy and recession "
                    "shocks plus business-specific noise are layered on via the same unit-economics used in training.")
@@ -354,3 +352,5 @@ with tabs[5]:
     st.write(f"Housing data through **{rrep.get('asof', 'n/a')}**; mortgage rate fetched {live_src}; "
              f"geography: {len(res.areas):,} counties ({res.areas.attrs.get('source', '')}). "
              "A scheduled job (`.github/workflows/refresh.yml`) refreshes data and retrains monthly.")
+
+st.markdown(FOOTER, unsafe_allow_html=True)
