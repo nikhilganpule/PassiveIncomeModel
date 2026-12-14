@@ -89,7 +89,7 @@ msgs = {"place": "Matched your city to its county (data is county-level).",
 if how in msgs:
     st.info(msgs[how])
 
-c = st.columns(6)
+c = st.columns(3) + st.columns(3)
 c[0].metric("Population", f"{float(area['pop']):,.0f}")
 c[1].metric("Median income", usd(float(area["median_income"])))
 c[2].metric("Typical rent", usd(float(area["median_rent"])))
