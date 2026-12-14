@@ -28,6 +28,7 @@ class Business:
     steps: list = field(default_factory=list)
     optimize: list = field(default_factory=list)
     pitfalls: list = field(default_factory=list)
+    market: dict = field(default_factory=dict)   # elasticities on observed market indexes (multiplicative)
 
 
 CATALOG: list[Business] = [
@@ -79,6 +80,7 @@ CATALOG: list[Business] = [
         "str", "Short-term rental (Airbnb-style)", "Real estate",
         "Furnished property rented by the night; strongest where visitors are plentiful.",
         0, "property", 4, 0.0, {}, 0, 0.55, 9.0, 3, 0.10,
+        market={"lodging_idx": 0.5},
         steps=["Check local STR rules and HOA/zoning first (many cities cap or ban them).",
                "Buy or lease a property near the demand driver (beach, downtown, attractions).",
                "Furnish professionally; invest in photos and a keyless lock.",
@@ -94,6 +96,7 @@ CATALOG: list[Business] = [
         100000, "facility share", 12, 0.115,
         {"log_density": 0.020, "pop_growth_pct": 0.0018, "log_home_value": -0.018},
         2500, 0.30, 4.0, 9, 0.04,
+        market={"storage_sat": -0.3},
         steps=["Scout towns with growing population and few existing facilities.",
                "Buy a small existing facility, or lease land and add portable units.",
                "Install online rentals, keypad gates and cameras.",
@@ -124,6 +127,7 @@ CATALOG: list[Business] = [
         220000, "laundromat", 3, 0.165,
         {"log_density": 0.030, "log_income": -0.035, "pop_growth_pct": 0.0010, "gross_yield": 0.25},
         4000, 0.40, 10.0, 6, 0.05,
+        market={"laundry_idx": 0.6},
         steps=["Find listings via brokers; target stores with 3 years of verified utility-metered revenue.",
                "Analyse the surrounding renter households within 2 miles.",
                "Negotiate a long lease (10+ years with options) before purchase.",
@@ -139,6 +143,7 @@ CATALOG: list[Business] = [
         380000, "site", 2, 0.155,
         {"log_pop": 0.020, "log_income": 0.015, "pop_growth_pct": 0.0012, "log_density": -0.01},
         5000, 0.45, 8.0, 8, 0.06,
+        market={"carwash_sat": -0.3},
         steps=["Pick a site with 15,000+ daily vehicles and easy ingress.",
                "Check water/sewer permits and zoning.",
                "Buy an existing site or build with equipment financing.",

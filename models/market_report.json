@@ -1,0 +1,64 @@
+{
+  "laundry_idx": {
+    "n_counties": 371,
+    "median_receipts_per_firm": 89818.18181818175,
+    "Median baseline": {
+      "r2": -0.004752486543315726,
+      "mae": 0.35342400762088494,
+      "spearman": 0.0
+    },
+    "Ridge": {
+      "r2": 0.10267102307497089,
+      "mae": 0.3275444773157168,
+      "spearman": 0.35137832682033393
+    },
+    "Random Forest": {
+      "r2": 0.10944318346162851,
+      "mae": 0.3291451040985453,
+      "spearman": 0.36559942439762516
+    },
+    "HistGradientBoosting": {
+      "r2": -0.0057324470647275305,
+      "mae": 0.3524237864737278,
+      "spearman": 0.27559427736889813
+    },
+    "best": "Random Forest"
+  },
+  "lodging_idx": {
+    "n_counties": 1188,
+    "median_receipts_per_firm": 46489.99892449992,
+    "Median baseline": {
+      "r2": -0.0022725845128381827,
+      "mae": 0.4692713904969345,
+      "spearman": 0.0
+    },
+    "Ridge": {
+      "r2": 0.06817498687066381,
+      "mae": 0.45204438023036725,
+      "spearman": 0.2666131884501309
+    },
+    "Random Forest": {
+      "r2": 0.034169556554549896,
+      "mae": 0.46310946344364823,
+      "spearman": 0.21843644827406283
+    },
+    "HistGradientBoosting": {
+      "r2": 0.011482212091730282,
+      "mae": 0.47176956472422255,
+      "spearman": 0.21567328342877543
+    },
+    "best": "Ridge"
+  },
+  "carwash_sat": {
+    "median_per_10k": 0.6418073294397022,
+    "counties_with_zero": 382
+  },
+  "storage_sat": {
+    "median_per_10k": 0.6062381909852381,
+    "counties_with_zero": 496
+  },
+  "vending_sat": {
+    "median_per_10k": 0.1328052112764905,
+    "counties_with_zero": 1044
+  }
+}

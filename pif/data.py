@@ -30,6 +30,7 @@ RAW_COLS = ["pop", "median_income", "median_rent", "median_home_value", "pop_gro
             "median_age", "tourism", "density"]
 
 # Model-ready features derived from the raw columns.
+MARKET_FEATURES = ["laundry_idx", "lodging_idx", "carwash_sat", "storage_sat"]   # real revenue / competition (market.py)
 AREA_FEATURES = ["log_pop", "log_density", "log_income", "log_rent", "log_home_value",
                  "gross_yield", "price_to_income", "pop_growth_pct", "median_age",
                  "tourism"]
@@ -42,6 +43,9 @@ def load_areas() -> pd.DataFrame:
     df = pd.read_csv(path, dtype={"fips": str})
     if "fips" not in df:
         df["fips"] = [f"seed{i}" for i in range(len(df))]
+    market = DATA_DIR / "market.csv"
+    if market.exists() and "fips" in df:
+        df = df.merge(pd.read_csv(market, dtype={"fips": str}), on="fips", how="left")
     df["label"] = df["name"] + ", " + df["state"]
     df.attrs["source"] = "Zillow + US Census (county level)" if path == full else "bundled starter set (approximate)"
     return df
@@ -56,6 +60,8 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     out["log_home_value"] = np.log(out["median_home_value"].clip(lower=20000))
     out["gross_yield"] = out["median_rent"] * 12 / out["median_home_value"].clip(lower=20000)
     out["price_to_income"] = out["median_home_value"] / out["median_income"].clip(lower=10000)
+    for c in MARKET_FEATURES:                      # neutral (1.0) when no market data for the area
+        out[c] = pd.to_numeric(out[c], errors="coerce").fillna(1.0) if c in out else 1.0
     return out
 
 

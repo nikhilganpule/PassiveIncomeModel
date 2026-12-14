@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .businesses import CATALOG, Business
-from .data import AREA_FEATURES, add_features
+from .data import AREA_FEATURES, MARKET_FEATURES, add_features
 
 DEFAULT_RATE = 0.066      # investor loan rate when none is supplied
 LTV = 0.75
@@ -54,6 +54,7 @@ def unit_economics(biz: Business, a: pd.DataFrame, rate=None, growth_shock=0.0, 
             cost = (1 - LTV + CLOSING) * price
         else:
             rev = a["median_rent"].to_numpy() * 12 * (1.05 + 1.5 * a["tourism"].to_numpy())
+            rev = rev * np.prod([a[f].to_numpy() ** e for f, e in biz.market.items()], axis=0)
             noi = 0.42 * rev * (1 - vacancy_shock)
             cost = (1 - LTV + CLOSING) * price + 25000
         roi = (noi - debt + equity_gain * price) / cost
@@ -61,6 +62,8 @@ def unit_economics(biz: Business, a: pd.DataFrame, rate=None, growth_shock=0.0, 
     z = np.full(n, biz.base_roi, dtype=float)
     for feat, w in biz.weights.items():
         z += w * (a[feat].to_numpy() - REF[feat])
+    for feat, e in biz.market.items():                       # observed revenue / competition indexes
+        z = z * a[feat].to_numpy() ** e
     z = z - demand_shock * biz.risk if biz.category in ("Operating", "Digital") else z
     return np.full(n, float(biz.unit_cost)), np.clip(z, -0.4, 1.0)
 
@@ -97,6 +100,7 @@ def sample_areas(seed_df: pd.DataFrame, n_per_seed: int, rng: np.random.Generato
                 "median_age": float(np.clip(r["median_age"] + rng.normal(0, 3) * j, 22, 60)),
                 "tourism": float(np.clip(r["tourism"] + rng.normal(0, 0.12) * j, 0, 1)),
                 "mortgage_rate": float(rng.uniform(0.04, 0.095)),
+                **{m: float(np.clip(r.get(m, 1.0) * np.exp(rng.normal(0, 0.15) * j), 0.2, 4.0)) for m in MARKET_FEATURES},
             })
     return add_features(pd.DataFrame(rows))
 
@@ -104,7 +108,7 @@ def sample_areas(seed_df: pd.DataFrame, n_per_seed: int, rng: np.random.Generato
 def model_row_features(a: pd.DataFrame, biz: Business, capital) -> pd.DataFrame:
     """Feature frame for one business over the rows of `a` (area features + capital terms)."""
     cost, _ = unit_economics(biz, a)
-    X = a[AREA_FEATURES].copy().reset_index(drop=True)
+    X = a[AREA_FEATURES + MARKET_FEATURES].copy().reset_index(drop=True)
     X["mortgage_rate"] = a["mortgage_rate"].to_numpy() if "mortgage_rate" in a else DEFAULT_RATE
     cap = np.broadcast_to(np.asarray(capital, dtype=float), (len(a),))
     X["log_capital"] = np.log10(cap)

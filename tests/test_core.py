@@ -68,3 +68,14 @@ def test_every_business_has_playbook():
 def test_similar_areas_excludes_self(res):
     area = res.areas.iloc[10]
     assert area["label"] not in adv.similar_areas(res, area)["label"].tolist()
+
+
+def test_market_features_present_and_directional(res):
+    from pif.data import MARKET_FEATURES
+    assert all(c in res.areas for c in MARKET_FEATURES)
+    a = adv.area_frame(res, res.areas.iloc[20], 0.07)
+    hi, lo = a.copy(), a.copy()
+    hi["laundry_idx"], lo["laundry_idx"] = 1.5, 0.7
+    assert unit_economics(BY_KEY["laundromat"], hi)[1][0] > unit_economics(BY_KEY["laundromat"], lo)[1][0]
+    hi["carwash_sat"], lo["carwash_sat"] = 3.0, 0.5
+    assert unit_economics(BY_KEY["carwash"], hi)[1][0] < unit_economics(BY_KEY["carwash"], lo)[1][0]

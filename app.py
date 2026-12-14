@@ -9,7 +9,7 @@ import streamlit as st
 
 from pif import advisor as adv
 from pif.businesses import BY_KEY, CATALOG
-from pif.data import DATA_DIR, search_area
+from pif.data import DATA_DIR, ROOT, search_area
 from pif.ui import ACCENT, CSS, FOOTER, HERO, LAYOUT, MUTED, NEG, pick_cards, stat_grid
 
 st.set_page_config(page_title="Passive Income Finder", page_icon="💵", layout="wide", initial_sidebar_state="collapsed")
@@ -326,6 +326,28 @@ with tabs[5]:
             st.write(f"**Interval calibration:** the stated 80% ranges covered {np.mean(list(cov.values())):.0%} of "
                      "held-out outcomes on average (min "
                      f"{min(cov.values()):.0%}, max {max(cov.values()):.0%}).")
+
+    st.subheader("Real market data: local revenue and competition")
+    mrep = json.loads((ROOT / "models" / "market_report.json").read_text()) if (ROOT / "models" / "market_report.json").exists() else {}
+    if mrep:
+        rows = []
+        for col, label in (("laundry_idx", "Laundries (coin-op)"), ("lodging_idx", "Lodging / short-term rentals")):
+            r = mrep[col]
+            rows.append({"Market": label, "Counties with data": r["n_counties"],
+                         "Median receipts per firm": r["median_receipts_per_firm"], "Best model": r["best"],
+                         "Held-out R²": r[r["best"]]["r2"], "Baseline R²": r["Median baseline"]["r2"]})
+        st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch", column_config={
+            "Median receipts per firm": st.column_config.NumberColumn(format="dollar"),
+            "Held-out R²": st.column_config.NumberColumn(format="%.3f"), "Baseline R²": st.column_config.NumberColumn(format="%.3f")})
+        st.markdown(
+            "- **Observed, not assumed:** Census Nonemployer Statistics give real receipts per small firm by county; "
+            "County Business Patterns give competitor counts (car washes, self-storage). These scale the modelled "
+            "economics for laundromats, short-term rentals, car washes and storage.\n"
+            "- **Finding:** county demographics explain little of local small-business revenue (held-out R² "
+            "about 0.1, scored on unseen states), so where a county has enough firms the app trusts the observed value "
+            "and uses the model only to fill gaps.\n"
+            "- **Limit:** nonemployer firms are small owner-operators, so receipts are used as a *relative* demand index, "
+            "not an absolute revenue forecast.")
 
     st.subheader("Real-data backtest: rental returns (walk-forward, trained only on the past)")
     if rrep:

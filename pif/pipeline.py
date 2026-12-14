@@ -28,6 +28,7 @@ URLS = {
     "age.csv": "https://www2.census.gov/programs-surveys/popest/datasets/2020-2023/counties/asrh/cc-est2023-agesex-all.csv",
     "saipe.xls": "https://www2.census.gov/programs-surveys/saipe/datasets/2022/2022-state-and-county/est22all.xls",
     "cbp.zip": "https://www2.census.gov/programs-surveys/cbp/datasets/2022/cbp22co.zip",
+    "nonemp.zip": "https://www2.census.gov/programs-surveys/nonemployer-statistics/datasets/2022/historical-datasets/nonemp22co.zip",
     "pmms.csv": "https://www.freddiemac.com/pmms/docs/PMMS_history.csv",
     "counties.geojson": "https://raw.githubusercontent.com/plotly/datasets/master/geojson-counties-fips.json",
     "places.txt": "https://www2.census.gov/geo/docs/reference/codes2020/national_place_by_county2020.txt",
