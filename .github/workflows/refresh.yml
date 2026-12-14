@@ -1,0 +1,22 @@
+name: Monthly data refresh
+on:
+  schedule: [{ cron: "0 6 3 * *" }]
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements-dev.txt
+      - run: python -W ignore scripts/refresh.py
+      - run: pytest -q
+      - name: Commit refreshed data and models
+        run: |
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git add data models
+          git diff --cached --quiet || (git commit -m "Monthly data refresh" && git push)
