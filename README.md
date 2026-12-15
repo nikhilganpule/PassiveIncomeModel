@@ -11,6 +11,9 @@ returns, uncertainty ranges, stress tests, and step-by-step launch and optimizat
   tuned and scored on held-out counties; the winner is saved.
 - **Real market data**: observed local revenue per firm (Census Nonemployer Statistics) and competitor density (County Business
   Patterns) scale the economics of laundromats, short-term rentals, car washes and storage; a revenue model is scored on held-out states.
+- **Real benchmarks:** savings use the Treasury bill yield (FRED), index funds use S&P 500 history since 1950 (Shiller, conservative
+  percentile), and Census BDS closure rates per sector feed a closure shock in the stress test.
+- **Data validation:** each refresh writes a lineage manifest and fails on out-of-range data or accuracy/coverage regressions.
 - **Real-data rental model**: realised 36-month levered returns from Zillow rents/prices and Freddie Mac rates, evaluated with a
   purged walk-forward backtest against naive baselines.
 - **Calibrated uncertainty**: split-conformal 80% intervals, with coverage checks.
@@ -24,6 +27,7 @@ returns, uncertainty ranges, stress tests, and step-by-step launch and optimizat
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 python -m pif.pipeline      # download public data (no API keys)
+python -m pif.benchmarks   # real financial returns + sector closure rates
 python -m pif.market        # real revenue + competition indexes
 python -m pif.realdata      # real-data backtest + rental/forecast models
 python -m pif.train         # compare and save the general ROI model
@@ -49,4 +53,4 @@ Trained models and processed data are committed, so `streamlit run app.py` works
 `pif/advisor.py` predictions, Monte Carlo, SHAP, similarity · `app.py` UI · `tests/` · `.github/workflows/` CI and monthly refresh.
 
 ## Data sources
-Zillow ZHVI/ZORI, US Census (Population Estimates, SAIPE, Gazetteer, County Business Patterns, Nonemployer Statistics), Freddie Mac PMMS.
+Zillow ZHVI/ZORI, US Census (Population Estimates, SAIPE, Gazetteer, County Business Patterns, Nonemployer Statistics), Freddie Mac PMMS, FRED (T-bills), Shiller S&P 500 data, Census Business Dynamics Statistics. REITs remain an assumption.

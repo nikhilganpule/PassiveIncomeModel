@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from pif import advisor as adv
-from pif.businesses import BY_KEY, CATALOG
+from pif.businesses import BENCH, BY_KEY, CATALOG, closure_rate
 from pif.data import DATA_DIR, ROOT, search_area
 from pif.ui import ACCENT, CSS, FOOTER, HERO, LAYOUT, MUTED, NEG, pick_cards, stat_grid
 
@@ -153,6 +153,17 @@ with tabs[1]:
         row = recs[recs["Business"] == choice].iloc[0]
         biz = BY_KEY[row["key"]]
         st.markdown(f"**{biz.summary}**")
+        bench = BENCH
+        cr = closure_rate(biz)
+        if cr and biz.category in ("Operating", "Digital"):
+            st.caption(f"Real-world check: about {cr:.0%} of establishments in this sector ({bench['sectors'][biz.sector]['name']}) "
+                       "close each year (Census Business Dynamics Statistics, 10-year average). The stress test includes this.")
+        if biz.key == "index":
+            ix = bench["financial"]["index"]
+            st.caption(f"Real-world check: since 1950 the S&P 500 had a losing 12-month stretch {ix['p_losing_year']:.0%} of the time, "
+                       f"worst {ix['worst_12m']:.0%}; return assumption is conservative (25th-percentile rolling 10-year real return + inflation).")
+        if biz.key == "hysa":
+            st.caption(f"Based on the 3-month Treasury bill yield ({bench['financial']['hysa']['expected']:.2%}, trailing 12 months, FRED).")
         m = st.columns(4)
         m[0].metric("Expected ROI", pct(row["ROI"]), f"{pct(row['ROI low'])} to {pct(row['ROI high'])}", delta_color="off")
         m[1].metric("Annual profit", usd(row["Annual profit"]))
@@ -307,7 +318,8 @@ with tabs[5]:
         "training labels come from transparent unit-economics assumptions (see `pif/businesses.py`) applied to real "
         "county features. The model generalises that logic and shows uncertainty, but its accuracy is measured "
         "against the simulator, **not real outcomes**. Treat those estimates as structured reasoning, not data.\n"
-        "- **Safe options** (savings, index funds, REITs) use long-run historical return assumptions.")
+        "- **Safe options:** savings use the real Treasury bill yield and index funds use S&P 500 history since 1950 (conservative "
+        "percentile); REITs remain an explicit assumption.\n- **Business risk:** observed establishment closure rates (Census BDS) feed the stress test.")
 
     st.subheader("Model comparison: operating and digital businesses")
     if rep:
@@ -371,6 +383,10 @@ with tabs[5]:
             "ranking skill is real but modest. The 12-month rent forecast did not beat a plain average, so it is not used.")
 
     st.subheader("Data freshness")
+    mf = DATA_DIR / "manifest.json"
+    if mf.exists():
+        st.caption(f"Data manifest built {json.loads(mf.read_text())['built']}; every refresh runs range and accuracy checks and "
+                   "fails rather than publishing bad data.")
     st.write(f"Housing data through **{rrep.get('asof', 'n/a')}**; mortgage rate fetched {live_src}; "
              f"geography: {len(res.areas):,} counties ({res.areas.attrs.get('source', '')}). "
              "A scheduled job (`.github/workflows/refresh.yml`) refreshes data and retrains monthly.")

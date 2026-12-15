@@ -1,0 +1,45 @@
+{
+  "built": "2026-12-14",
+  "files": {
+    "areas.csv": {
+      "sha256": "ac778b6eef97be97",
+      "bytes": 212394,
+      "rows": 1349
+    },
+    "market.csv": {
+      "sha256": "8ddee4c02fff7b38",
+      "bytes": 96575,
+      "rows": 1349
+    },
+    "places.csv": {
+      "sha256": "0303b9f64fad1327",
+      "bytes": 216756,
+      "rows": 11391
+    },
+    "current_realdata.csv": {
+      "sha256": "449067e47c4b3a94",
+      "bytes": 530708,
+      "rows": 1349
+    },
+    "benchmarks.json": {
+      "sha256": "85dfcb6bb1c118c8",
+      "bytes": 2174,
+      "rows": null
+    },
+    "zhvi.pkl": {
+      "sha256": "e145b80459b31ca5",
+      "bytes": 1763471,
+      "rows": null
+    },
+    "zori.pkl": {
+      "sha256": "87130977a1d94e90",
+      "bytes": 792759,
+      "rows": null
+    },
+    "rates.pkl": {
+      "sha256": "43d06d78e3e14ce9",
+      "bytes": 11684,
+      "rows": null
+    }
+  }
+}

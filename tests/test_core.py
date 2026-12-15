@@ -79,3 +79,10 @@ def test_market_features_present_and_directional(res):
     assert unit_economics(BY_KEY["laundromat"], hi)[1][0] > unit_economics(BY_KEY["laundromat"], lo)[1][0]
     hi["carwash_sat"], lo["carwash_sat"] = 3.0, 0.5
     assert unit_economics(BY_KEY["carwash"], hi)[1][0] < unit_economics(BY_KEY["carwash"], lo)[1][0]
+
+
+def test_closure_shock_lowers_operating_outcomes(res):
+    area = res.areas.iloc[7]
+    with_c = adv.monte_carlo(res, area, "vending", 50_000, 0.07, n=3000, seed=2)
+    no_c = adv.monte_carlo(res, area, "vending", 50_000, 0.07, n=3000, seed=2, closure_loss=0.0)
+    assert with_c["closure_rate"] and with_c["mean"] < no_c["mean"]

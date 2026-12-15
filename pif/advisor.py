@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from .businesses import BY_KEY, CATALOG
+from .businesses import BY_KEY, CATALOG, closure_rate
 from .data import DATA_DIR, ROOT, add_features, load_areas, load_places
 from .simulate import DEFAULT_RATE, model_row_features, realised_roi, unit_economics
 
@@ -187,7 +187,8 @@ def scenario_table(res: Resources, area: pd.Series, biz_key: str, capital: float
 
 
 def monte_carlo(res: Resources, area: pd.Series, biz_key: str, capital: float, rate: float,
-                n: int = 4000, seed: int = 0, rate_vol=0.01, growth_vol=0.025, recession_prob=0.15) -> dict:
+                n: int = 4000, seed: int = 0, rate_vol=0.01, growth_vol=0.025, recession_prob=0.15,
+                closure_loss: float = 0.4) -> dict:
     """ML prediction as the centre, perturbed by random macro scenarios and business noise."""
     rng = np.random.default_rng(seed)
     biz = BY_KEY[biz_key]
@@ -202,12 +203,19 @@ def monte_carlo(res: Resources, area: pd.Series, biz_key: str, capital: float, r
     demand = rec * rng.uniform(0.04, 0.14, n)
     cost, unit = unit_economics(biz, af_n, rate=rate + d_rate, growth_shock=growth, vacancy_shock=vacancy,
                                 demand_shock=demand)
-    roi_s, _, _ = realised_roi(biz, cost, unit, np.full(n, capital), rng)
-    total = np.clip(pred + roi_s - base, -0.9, 2.0)
+    roi_s, _, units = realised_roi(biz, cost, unit, np.full(n, capital), rng)
+    total = pred + roi_s - base
+    # Observed closure risk (Census BDS, sector-level): each year an operating business closes with that
+    # probability and loses `closure_loss` of the capital deployed in it (assumption: partial asset recovery).
+    p_close = closure_rate(biz) if biz.category in ("Operating", "Digital") else None
+    if p_close:
+        invested = np.minimum(units * cost / capital, 1.0)
+        total = total - (rng.random(n) < p_close) * closure_loss * invested
+    total = np.clip(total, -0.9, 2.0)
     cum5 = capital * total * 5
     return {"roi": total, "p_loss": float((total < 0).mean()), "p10": float(np.quantile(total, 0.1)),
             "p50": float(np.quantile(total, 0.5)), "p90": float(np.quantile(total, 0.9)),
-            "mean": float(total.mean()), "cum5": cum5, "p_loss_5y": float((cum5 < 0).mean())}
+            "mean": float(total.mean()), "cum5": cum5, "closure_rate": p_close, "p_loss_5y": float((cum5 < 0).mean())}
 
 
 def break_even_rate(res: Resources, area: pd.Series, biz_key: str, capital: float, rate: float) -> float | None:

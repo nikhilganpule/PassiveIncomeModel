@@ -29,6 +29,7 @@ class Business:
     optimize: list = field(default_factory=list)
     pitfalls: list = field(default_factory=list)
     market: dict = field(default_factory=dict)   # elasticities on observed market indexes (multiplicative)
+    sector: str = ""                              # NAICS sector, set from real benchmarks below
 
 
 CATALOG: list[Business] = [
@@ -211,3 +212,24 @@ CATALOG: list[Business] = [
 ]
 
 BY_KEY = {b.key: b for b in CATALOG}
+
+
+# ---- real benchmarks (data/benchmarks.json, built by pif.benchmarks) --------------------------
+import json  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+SECTOR_OF = {"vending": "44-45", "laundromat": "81", "carwash": "81", "storage": "53", "str": "53", "turo": "53",
+             "ev": "44-45", "leadgen": "54", "digital": "51", "rental": "53"}
+for _b in CATALOG:
+    _b.sector = SECTOR_OF.get(_b.key, "")
+
+_BENCH_PATH = Path(__file__).resolve().parent.parent / "data" / "benchmarks.json"
+BENCH: dict = json.loads(_BENCH_PATH.read_text()) if _BENCH_PATH.exists() else {}
+if BENCH:
+    BY_KEY["hysa"].base_roi, BY_KEY["hysa"].noise = BENCH["financial"]["hysa"]["expected"], max(BENCH["financial"]["hysa"]["sd"], 0.002)
+    BY_KEY["index"].base_roi, BY_KEY["index"].noise = BENCH["financial"]["index"]["expected"], BENCH["financial"]["index"]["sd"]
+
+
+def closure_rate(biz: "Business") -> float | None:
+    """Observed annual establishment closure rate for the business's NAICS sector (Census BDS)."""
+    return BENCH.get("sectors", {}).get(biz.sector, {}).get("exit_rate") if biz.sector else None
