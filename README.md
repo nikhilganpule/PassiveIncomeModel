@@ -14,6 +14,7 @@ returns, uncertainty ranges, stress tests, and step-by-step launch and optimizat
 - **Real benchmarks:** savings use the Treasury bill yield (FRED), index funds use S&P 500 history since 1950 (Shiller, conservative
   percentile), and Census BDS closure rates per sector feed a closure shock in the stress test.
 - **Data validation:** each refresh writes a lineage manifest and fails on out-of-range data or accuracy/coverage regressions.
+- **Supply pressure:** Census Building Permits (new units per 1,000 residents) adjust storage economics and appear in rental/storage notes.
 - **Real-data rental model**: realised 36-month levered returns from Zillow rents/prices and Freddie Mac rates, evaluated with a
   purged walk-forward backtest against naive baselines.
 - **Calibrated uncertainty**: split-conformal 80% intervals, with coverage checks.

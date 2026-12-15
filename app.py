@@ -369,6 +369,21 @@ with tabs[5]:
             "R²": st.column_config.NumberColumn(format="%.3f"), "MAE": st.column_config.NumberColumn(format="%.3f"),
             "Rank corr.": st.column_config.NumberColumn(format="%.3f"),
             "Top-decile edge": st.column_config.NumberColumn(format="percent")})
+        yrs = [f["fold"] for f in rrep["rental_folds"]]
+        bt = pd.DataFrame({
+            "Purchase year": yrs * 3,
+            "Strategy": ["Model's top 10% of counties"] * len(yrs) + ["Naive: extrapolate recent growth"] * len(yrs)
+                        + ["Average county"] * len(yrs),
+            "Edge vs national avg (pts/yr)": [f[rrep["rental_best"]]["top_decile"] * 100 for f in rrep["rental_folds"]]
+                        + [f["Naive trailing-growth"]["top_decile"] * 100 for f in rrep["rental_folds"]] + [0.0] * len(yrs)})
+        fb = px.bar(bt, x="Purchase year", y="Edge vs national avg (pts/yr)", color="Strategy", barmode="group",
+                    color_discrete_map={"Model's top 10% of counties": ACCENT, "Naive: extrapolate recent growth": MUTED,
+                                        "Average county": "#cbd5e1"})
+        fb.update_layout(height=300, margin=dict(l=0, r=10, t=10, b=0), xaxis=dict(type="category"), **LAYOUT)
+        fb.update_yaxes(gridcolor="#e2e8f0")
+        st.plotly_chart(fb, width="stretch")
+        st.caption("If you had bought in the counties the model ranked in its top 10% (trained only on data available "
+                   "before each year), how much faster did your realised 3-year levered return grow than the national average?")
         cf = rrep.get("rental_conformal", {})
         st.markdown(
             f"- Target: each county's realised 36-month levered return versus the national average that month, tested on "

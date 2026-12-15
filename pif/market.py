@@ -54,6 +54,19 @@ def load_cbp_est() -> pd.DataFrame:
     return c
 
 
+def load_permits(years=(2021, 2022, 2023)) -> pd.Series:
+    """Average new housing units permitted per year, by county (Census Building Permits Survey)."""
+    frames = []
+    for y in years:
+        d = pd.read_csv(RAW / f"permits{y}.txt", skiprows=3, header=None, dtype={1: str, 2: str},
+                        usecols=[1, 2, 7, 10, 13, 16], names=None)
+        d.columns = ["st", "cty", "u1", "u2", "u34", "u5"]
+        d["fips"] = d["st"].str.strip() + d["cty"].str.strip()
+        d["units"] = d[["u1", "u2", "u34", "u5"]].apply(pd.to_numeric, errors="coerce").sum(axis=1)
+        frames.append(d.set_index("fips")["units"])
+    return pd.concat(frames, axis=1).mean(axis=1)
+
+
 def _models():
     return {
         "Ridge": make_pipeline(StandardScaler(), Ridge(alpha=10.0)),
@@ -108,6 +121,11 @@ def build_market(verbose=True) -> tuple[pd.DataFrame, dict]:
         med = float(per10k[per10k > 0].median())
         out[col] = ((per10k + 0.1 * med) / (1.1 * med)).clip(0.2, 4.0)
         report[col] = {"median_per_10k": med, "counties_with_zero": int((est == 0).sum())}
+    permits = load_permits().reindex(X.index).fillna(0)
+    per_k = permits / pop * 1000
+    med = float(per_k[per_k > 0].median())
+    out["supply_idx"] = ((per_k + 0.1 * med) / (1.1 * med)).clip(0.2, 4.0)
+    report["supply_idx"] = {"median_units_per_1000": med, "counties_with_zero": int((permits == 0).sum())}
     return out.reset_index(), report
 
 

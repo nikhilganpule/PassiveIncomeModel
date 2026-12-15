@@ -32,6 +32,7 @@ URLS = {
     "fred_dtb3.csv": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3",
     "shiller.xls": "http://www.econ.yale.edu/~shiller/data/ie_data.xls",
     "bds_sec.csv": "https://www2.census.gov/programs-surveys/bds/tables/time-series/2023/bds2023_sec.csv",
+    **{f"permits{y}.txt": f"https://www2.census.gov/econ/bps/County/co{y}a.txt" for y in (2021, 2022, 2023)},
     "pmms.csv": "https://www.freddiemac.com/pmms/docs/PMMS_history.csv",
     "counties.geojson": "https://raw.githubusercontent.com/plotly/datasets/master/geojson-counties-fips.json",
     "places.txt": "https://www2.census.gov/geo/docs/reference/codes2020/national_place_by_county2020.txt",

@@ -97,7 +97,7 @@ CATALOG: list[Business] = [
         100000, "facility share", 12, 0.115,
         {"log_density": 0.020, "pop_growth_pct": 0.0018, "log_home_value": -0.018},
         2500, 0.30, 4.0, 9, 0.04,
-        market={"storage_sat": -0.3},
+        market={"storage_sat": -0.3, "supply_idx": -0.15},
         steps=["Scout towns with growing population and few existing facilities.",
                "Buy a small existing facility, or lease land and add portable units.",
                "Install online rentals, keypad gates and cameras.",

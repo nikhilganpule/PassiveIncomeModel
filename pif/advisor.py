@@ -287,6 +287,11 @@ def area_notes(a: pd.Series, biz_key: str, rate: float) -> list[str]:
     if biz_key in ("rental", "str", "reit"):
         notes.append(f"Rent-to-price ratio here is {y:.1%} (price is {pti:.1f}x local income); at a "
                      f"{rate:.1%} mortgage, a ratio under ~7% usually means thin or negative cash flow.")
+    sp = float(a.get("supply_idx", 1.0) or 1.0)
+    if biz_key in ("rental", "storage", "str") and sp > 1.5:
+        notes.append(f"New-housing permits here run {sp:.1f}x the national median, so expect more competition from new supply.")
+    if biz_key in ("rental", "storage", "str") and sp < 0.6:
+        notes.append("Little new housing is being permitted, which limits future competition for existing properties.")
     if biz_key == "rental" and float(a["pop_growth_pct"]) > 4:
         notes.append(f"Population grew {a['pop_growth_pct']:.1f}% since 2020, so rent growth tailwinds are likely.")
     if biz_key == "str":

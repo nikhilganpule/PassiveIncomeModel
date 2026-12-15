@@ -30,7 +30,7 @@ RAW_COLS = ["pop", "median_income", "median_rent", "median_home_value", "pop_gro
             "median_age", "tourism", "density"]
 
 # Model-ready features derived from the raw columns.
-MARKET_FEATURES = ["laundry_idx", "lodging_idx", "carwash_sat", "storage_sat"]   # real revenue / competition (market.py)
+MARKET_FEATURES = ["laundry_idx", "lodging_idx", "carwash_sat", "storage_sat", "supply_idx"]   # real revenue / competition (market.py)
 AREA_FEATURES = ["log_pop", "log_density", "log_income", "log_rent", "log_home_value",
                  "gross_yield", "price_to_income", "pop_growth_pct", "median_age",
                  "tourism"]
