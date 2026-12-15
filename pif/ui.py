@@ -42,6 +42,8 @@ h1, h2, h3 { letter-spacing: -0.02em; font-weight: 700; }
 .chip { background: #f1f5f9; color: #334155; border-radius: 999px; padding: .15rem .6rem; font-size: .74rem; font-weight: 600; }
 .chip.low { background: #dcfce7; color: #166534; } .chip.mod { background: #fef9c3; color: #854d0e; }
 .chip.high { background: #fee2e2; color: #991b1b; }
+.chip.ev-observed { background: #dbeafe; color: #1e40af; } .chip.ev-partly { background: #e0f2fe; color: #075985; }
+.chip.ev-modelled { background: #f1f5f9; color: #475569; border: 1px dashed #94a3b8; }
 .stTabs [data-baseweb="tab-list"] { gap: .3rem; border-bottom: 1px solid #e2e8f0; }
 .stTabs [data-baseweb="tab"] { font-weight: 600; padding: .55rem .9rem; border-radius: 8px 8px 0 0; }
 [data-testid="stMetric"] { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: .7rem .9rem; }
@@ -83,7 +85,8 @@ def pick_cards(rows, pct, usd) -> str:
             f'<div class="roi {neg}">{pct(r["ROI"])}</div>'
             f'<div class="sub">{usd(r["Annual profit"])} / year &middot; range {pct(r["ROI low"])} to {pct(r["ROI high"])}</div>'
             f'<div class="chips">{risk_chip(r["Risk"])}<span class="chip">{r["Hours/wk"]:.0f} hrs/week</span>'
-            f'<span class="chip">{r["Ramp (mo)"]} mo to ramp</span></div></div>')
+            f'<span class="chip">{r["Ramp (mo)"]} mo to ramp</span>'
+            f'<span class="chip ev-{r["Evidence"].split()[0].lower()}">{r["Evidence"]}</span></div></div>')
     return f'<div class="cards">{"".join(out)}</div>'
 
 

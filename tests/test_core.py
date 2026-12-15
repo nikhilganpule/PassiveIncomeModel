@@ -86,3 +86,16 @@ def test_closure_shock_lowers_operating_outcomes(res):
     with_c = adv.monte_carlo(res, area, "vending", 50_000, 0.07, n=3000, seed=2)
     no_c = adv.monte_carlo(res, area, "vending", 50_000, 0.07, n=3000, seed=2, closure_loss=0.0)
     assert with_c["closure_rate"] and with_c["mean"] < no_c["mean"]
+
+
+def test_catalog_breadth_and_evidence():
+    from pif.businesses import evidence
+    assert len(CATALOG) >= 30 and len({b.key for b in CATALOG}) == len(CATALOG)
+    assert {evidence(b) for b in CATALOG} == {"Observed", "Partly observed", "Modelled"}
+    assert evidence(BY_KEY["index"]) == "Observed" and evidence(BY_KEY["kdp"]) == "Modelled"
+
+
+def test_new_types_predict_for_a_tourist_county(res):
+    area = search_area("Sevier County TN", res.areas, res.places)[0]
+    df = adv.recommend(res, area, 200_000, 0.07)
+    assert {"gear_rental", "rv_rental", "house_hack"} & set(df["key"]) and df["Evidence"].notna().all()

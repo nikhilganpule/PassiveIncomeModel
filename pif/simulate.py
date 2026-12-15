@@ -44,14 +44,18 @@ def unit_economics(biz: Business, a: pd.DataFrame, rate=None, growth_shock=0.0, 
     if rate is None:
         rate = a["mortgage_rate"].to_numpy() if "mortgage_rate" in a else np.full(n, DEFAULT_RATE)
     rate = np.broadcast_to(np.asarray(rate, dtype=float), (n,))
-    if biz.key in ("rental", "str"):
+    if biz.key in ("rental", "str", "house_hack"):
         price = 0.85 * a["median_home_value"].to_numpy()
         apprec = 0.025 + 0.004 * a["pop_growth_pct"].to_numpy() + growth_shock
         equity_gain = apprec + 0.0075                     # appreciation + principal paydown
-        debt = LTV * payment_factor(rate) * price         # annual debt service
+        ltv = 0.95 if biz.key == "house_hack" else LTV      # owner-occupant loan
+        debt = ltv * payment_factor(rate) * price         # annual debt service
         if biz.key == "rental":
             noi = 0.58 * a["gross_yield"].to_numpy() * price * (1 - vacancy_shock)
             cost = (1 - LTV + CLOSING) * price
+        elif biz.key == "house_hack":
+            noi = 0.58 * 1.5 * a["gross_yield"].to_numpy() * price * (1 - vacancy_shock)   # rooms rented out
+            cost = (1 - ltv + CLOSING) * price
         else:
             rev = a["median_rent"].to_numpy() * 12 * (1.05 + 1.5 * a["tourism"].to_numpy())
             rev = rev * np.prod([a[f].to_numpy() ** e for f, e in biz.market.items()], axis=0)
@@ -77,7 +81,10 @@ def realised_roi(biz: Business, unit_cost, unit_roi, capital, rng: np.random.Gen
     saturation = 1.0 / (1.0 + 0.04 * (units - 1)) if biz.category in ("Operating", "Digital") else 1.0
     roi_u = unit_roi * saturation
     if rng is not None and biz.noise > 0:
-        roi_u = roi_u + rng.normal(0, biz.noise, size=len(roi_u)) / np.sqrt(units)
+        # Independent units diversify like 1/sqrt(n); digital projects share an owner, niche and algorithm,
+        # so their outcomes are strongly correlated and diversify far less.
+        power = 0.25 if biz.category == "Digital" else 0.5
+        roi_u = roi_u + rng.normal(0, biz.noise, size=len(roi_u)) / units**power
     fixed = biz.fixed_cost * (1 + 0.25 * (units - 1))
     profit = invested * roi_u - fixed + (capital - invested) * IDLE_RATE
     return np.clip(profit / capital, -0.6, 1.5), feasible, units

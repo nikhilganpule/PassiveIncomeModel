@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from .businesses import BY_KEY, CATALOG, closure_rate
+from .businesses import BY_KEY, CATALOG, closure_rate, evidence
 from .data import DATA_DIR, ROOT, add_features, load_areas, load_places
 from .simulate import DEFAULT_RATE, model_row_features, realised_roi, unit_economics
 
@@ -137,7 +137,7 @@ def recommend(res: Resources, area: pd.Series, capital: float, rate: float, max_
             "ROI": roi, "ROI low": roi - q, "ROI high": roi + q,
             "Annual profit": capital * roi, "Year-1 profit": profits[0], "5-yr profit": cum,
             "Units": int(p["units"][0]), "Min capital": float(p["unit_cost"][0]),
-            "Risk": biz.risk, "Hours/wk": biz.hours_per_week, "Ramp (mo)": biz.ramp_months,
+            "Evidence": evidence(biz), "Risk": biz.risk, "Hours/wk": biz.hours_per_week, "Ramp (mo)": biz.ramp_months,
             "Conservative ROI": roi - q,
         })
     df = pd.DataFrame(rows)

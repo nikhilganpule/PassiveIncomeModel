@@ -17,7 +17,7 @@ from .data import DATA_DIR
 RAW = DATA_DIR / "raw"
 OUT = DATA_DIR / "benchmarks.json"
 INFLATION = 0.025          # assumed long-run inflation to convert historical real returns to nominal
-SECTOR_NAMES = {"44-45": "Retail trade", "53": "Real estate & rental/leasing", "81": "Other services",
+SECTOR_NAMES = {"52": "Finance & insurance", "44-45": "Retail trade", "53": "Real estate & rental/leasing", "81": "Other services",
                 "51": "Information", "54": "Professional services", "72": "Accommodation & food"}
 
 
@@ -45,7 +45,24 @@ def financial() -> dict:
     r10 = sh["tr_real"].rolling(120).apply(np.prod, raw=True) ** (1 / 10) - 1
     real_med_10y = float(r10[since].median())
     real_p25_10y = float(r10[since].quantile(0.25))     # conservative planning case
+    def fred(name, years=1):
+        d = pd.read_csv(RAW / name)
+        d.columns = ["date", "v"]
+        d["v"] = pd.to_numeric(d["v"], errors="coerce") / 100
+        d["date"] = pd.to_datetime(d["date"])
+        d = d.dropna().set_index("date")["v"]
+        return d[d.index > d.index[-1] - pd.DateOffset(years=years)], d.index[-1]
+
+    dgs5, a5 = fred("fred_dgs5.csv")
+    baa, ab = fred("fred_dbaa.csv")
+    tips, at = fred("fred_dfii10.csv")
+    bonds = {
+        "bond_ladder": {"expected": float(dgs5.mean()), "series": "5-year Treasury yield (FRED DGS5), trailing 12-month mean", "asof": str(a5.date())},
+        "corp_bonds": {"expected": float(baa.mean()) - 0.005, "series": "Moody's Baa yield (FRED DBAA) minus 0.5% assumed default loss", "asof": str(ab.date())},
+        "tips": {"expected": float(tips.mean()) + INFLATION, "series": "10-year TIPS real yield (FRED DFII10) + assumed inflation", "asof": str(at.date())},
+    }
     return {
+        **bonds,
         "hysa": {"expected": float(last12.mean()), "sd": float(yearly.tail(30).diff().std()),
                  "series": "3-month Treasury bill (FRED DTB3), trailing 12-month mean", "asof": str(tb.index[-1].date())},
         "index": {"expected": real_p25_10y + INFLATION, "real_p25_10y": real_p25_10y, "real_median_10y": real_med_10y, "inflation_assumed": INFLATION,

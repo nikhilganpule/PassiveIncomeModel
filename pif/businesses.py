@@ -211,6 +211,9 @@ CATALOG: list[Business] = [
         pitfalls=["Highly uncertain: most projects earn little; treat results as a lottery ticket with skill."]),
 ]
 
+from .catalog_extra import extra_businesses  # noqa: E402
+
+CATALOG += extra_businesses(Business)
 BY_KEY = {b.key: b for b in CATALOG}
 
 
@@ -219,7 +222,10 @@ import json  # noqa: E402
 from pathlib import Path  # noqa: E402
 
 SECTOR_OF = {"vending": "44-45", "laundromat": "81", "carwash": "81", "storage": "53", "str": "53", "turo": "53",
-             "ev": "44-45", "leadgen": "54", "digital": "51", "rental": "53"}
+             "ev": "44-45", "leadgen": "54", "digital": "51", "rental": "53", "atm": "52", "ice_water": "44-45",
+             "party_rental": "53", "gear_rental": "53", "rv_rental": "53", "rv_storage": "53", "parking": "81",
+             "mobile_home": "53", "kdp": "51", "pod": "44-45", "youtube": "51", "microsaas": "51", "newsletter": "51",
+             "stock_media": "51"}
 for _b in CATALOG:
     _b.sector = SECTOR_OF.get(_b.key, "")
 
@@ -228,6 +234,20 @@ BENCH: dict = json.loads(_BENCH_PATH.read_text()) if _BENCH_PATH.exists() else {
 if BENCH:
     BY_KEY["hysa"].base_roi, BY_KEY["hysa"].noise = BENCH["financial"]["hysa"]["expected"], max(BENCH["financial"]["hysa"]["sd"], 0.002)
     BY_KEY["index"].base_roi, BY_KEY["index"].noise = BENCH["financial"]["index"]["expected"], BENCH["financial"]["index"]["sd"]
+    for _k in ("bond_ladder", "tips", "corp_bonds"):
+        if _k in BENCH["financial"]:
+            BY_KEY[_k].base_roi = BENCH["financial"][_k]["expected"]
+
+OBSERVED = {"hysa", "index", "rental", "bond_ladder", "tips", "corp_bonds"}
+
+
+def evidence(biz: "Business") -> str:
+    """How much of this option's numbers come from observed data rather than assumptions."""
+    if biz.key in OBSERVED:
+        return "Observed"
+    if biz.market or (biz.category == "Operating" and biz.sector):
+        return "Partly observed"
+    return "Modelled"
 
 
 def closure_rate(biz: "Business") -> float | None:

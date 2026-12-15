@@ -4,8 +4,9 @@ Search any US county or city, enter your starting capital, and get ranked passiv
 returns, uncertainty ranges, stress tests, and step-by-step launch and optimization playbooks.
 
 ## Features
-- **Ranked recommendations** for 13 income types (rentals, short-term rentals, storage, vending, laundromats,
-  car washes, EV charging, Turo-style rentals, online businesses, REITs, index funds, savings), filtered by your
+- **Ranked recommendations** for 35 income types across financial assets, real estate, operating and digital businesses
+  (bonds/TIPS, index funds, rentals, house hacking, syndications, parking, storage, vending, ATMs, laundromats, rentals of gear/RVs/party
+  equipment, books, print-on-demand, video, apps, newsletters and more), each tagged Observed / Partly observed / Modelled, filtered by your
   capital, weekly hours and risk tolerance.
 - **Model comparison**: linear/ridge regression, random forest, extra trees, gradient boosting and HistGradientBoosting,
   tuned and scored on held-out counties; the winner is saved.

@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from pif import advisor as adv
-from pif.businesses import BENCH, BY_KEY, CATALOG, closure_rate
+from pif.businesses import BENCH, BY_KEY, CATALOG, closure_rate, evidence
 from pif.data import DATA_DIR, ROOT, search_area
 from pif.ui import ACCENT, CSS, FOOTER, HERO, LAYOUT, MUTED, NEG, pick_cards, stat_grid
 
@@ -59,7 +59,9 @@ with st.container(border=True):
     query = i1.text_input("Where?", value="Austin, TX", placeholder="City, county or state",
                           help="Try 'Asheville, NC', 'Travis County TX', or just 'Ohio'.")
     capital = i2.number_input("Starting capital ($)", min_value=1000, max_value=5_000_000, value=100_000, step=5_000)
-    with st.expander("Fine-tune: time, risk, ranking, mortgage rate"):
+    with st.expander("Fine-tune: types, time, risk, ranking, mortgage rate"):
+        cats = sorted({b.category for b in CATALOG})
+        chosen = st.multiselect("Income types to consider", cats, default=cats)
         f1, f2, f3, f4 = st.columns(4)
         hours = f1.slider("Max hours / week", 0, 40, 10)
         risk_tol = f2.slider("Risk tolerance", 0.0, 1.0, 0.6, 0.05, help="0 = only very safe options, 1 = anything")
@@ -98,6 +100,8 @@ st.markdown(stat_grid([
     ("Pop. growth since 2020", f"{float(area['pop_growth_pct']):+.1f}%")]), unsafe_allow_html=True)
 
 recs = adv.recommend(res, area, float(capital), rate, hours, risk_tol)
+if not recs.empty:
+    recs = recs[recs["Type"].isin(chosen or cats)]
 sort_col = {"Conservative ROI (low end of range)": "Conservative ROI", "Expected ROI": "ROI",
             "Annual profit": "Annual profit"}[rank_by]
 if not recs.empty:
@@ -112,19 +116,20 @@ with tabs[0]:
     else:
         st.markdown(pick_cards(recs.head(3).to_dict("records"), pct, usd), unsafe_allow_html=True)
         st.caption(f"Top picks for {usd(capital)}, ranked by {rank_by[0].lower() + rank_by[1:] if not rank_by.startswith(("Conservative", "Expected")) else rank_by}. Ranges are 80% intervals.")
+        ch = recs.head(15)
         fig = go.Figure(go.Bar(
-            y=recs["Business"][::-1], x=recs["ROI"][::-1] * 100, orientation="h",
-            marker_color=[ACCENT if r >= 0 else NEG for r in recs["ROI"][::-1]],
-            error_x=dict(type="data", symmetric=False, array=((recs["ROI high"] - recs["ROI"])[::-1] * 100),
-                         arrayminus=((recs["ROI"] - recs["ROI low"])[::-1] * 100), color=MUTED),
+            y=ch["Business"][::-1], x=ch["ROI"][::-1] * 100, orientation="h",
+            marker_color=[ACCENT if r >= 0 else NEG for r in ch["ROI"][::-1]],
+            error_x=dict(type="data", symmetric=False, array=((ch["ROI high"] - ch["ROI"])[::-1] * 100),
+                         arrayminus=((ch["ROI"] - ch["ROI low"])[::-1] * 100), color=MUTED),
             hovertemplate="%{y}: %{x:.1f}%<extra></extra>"))
-        fig.update_layout(height=60 + 38 * len(recs), margin=dict(l=0, r=10, t=10, b=0),
+        fig.update_layout(height=60 + 38 * len(ch), margin=dict(l=0, r=10, t=10, b=0),
                           xaxis_title="Expected annual return on your capital (%), with 80% range",
                           yaxis_title=None, **LAYOUT)
         fig.update_xaxes(gridcolor="#e2e8f0", zeroline=True, zerolinecolor="#444")
         st.plotly_chart(fig, width="stretch")
 
-        show = recs[["Business", "Type", "ROI", "ROI low", "ROI high", "Annual profit", "Year-1 profit", "5-yr profit",
+        show = recs[["Business", "Type", "Evidence", "ROI", "ROI low", "ROI high", "Annual profit", "Year-1 profit", "5-yr profit",
                      "Risk", "Hours/wk", "Ramp (mo)"]].copy()
         st.dataframe(show, hide_index=True, width="stretch", column_config={
             "ROI": st.column_config.NumberColumn("Expected ROI", format="percent"),
@@ -153,6 +158,7 @@ with tabs[1]:
         row = recs[recs["Business"] == choice].iloc[0]
         biz = BY_KEY[row["key"]]
         st.markdown(f"**{biz.summary}**")
+        st.caption(f"Evidence level: **{evidence(biz)}**. " + {"Observed": "Numbers come from observed market history.", "Partly observed": "Modelled economics scaled by observed local revenue, competition or closure rates.", "Modelled": "Transparent assumptions only; treat as structured reasoning, not data."}[evidence(biz)])
         bench = BENCH
         cr = closure_rate(biz)
         if cr and biz.category in ("Operating", "Digital"):

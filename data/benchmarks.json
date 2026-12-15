@@ -1,5 +1,20 @@
 {
   "financial": {
+    "bond_ladder": {
+      "expected": 0.042482799999999994,
+      "series": "5-year Treasury yield (FRED DGS5), trailing 12-month mean",
+      "asof": "2026-12-11"
+    },
+    "corp_bonds": {
+      "expected": 0.05677309236947791,
+      "series": "Moody's Baa yield (FRED DBAA) minus 0.5% assumed default loss",
+      "asof": "2026-12-11"
+    },
+    "tips": {
+      "expected": 0.0475284,
+      "series": "10-year TIPS real yield (FRED DFII10) + assumed inflation",
+      "asof": "2026-12-11"
+    },
     "hysa": {
       "expected": 0.03753280000000001,
       "sd": 0.012794554299632168,
@@ -57,7 +72,7 @@
     },
     "52": {
       "exit_rate": 0.08498900000000001,
-      "name": "52"
+      "name": "Finance & insurance"
     },
     "53": {
       "exit_rate": 0.100968,
